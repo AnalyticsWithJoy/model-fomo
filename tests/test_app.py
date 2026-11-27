@@ -32,7 +32,8 @@ async def fake_api(request: httpx.Request) -> httpx.Response:
     REQUESTS.append({"path": path, **body})
     model = body.get("model")
     if path.endswith("/models"):
-        ids = ["blocked", "model-a", "model-b", "resp-only", "gte-large-en-v1.5", "openai-gpt-image-1.5", "qwen3-tts-voicedesign"]
+        ids = ["blocked", "model-a", "model-b", "resp-only",
+               "gte-large-en-v1.5", "openai-gpt-image-1.5", "qwen3-tts-voicedesign"]
         return httpx.Response(200, json={"data": [{"id": i} for i in ids]})
     if path.endswith("/chat/completions"):
         system = (body.get("messages") or [{}])[0].get("content", "")

@@ -44,16 +44,6 @@ class Store:
         self.path = path
         with self._conn() as c:
             c.executescript(SCHEMA)
-            cols = {row[1] for row in c.execute("PRAGMA table_info(runs)")}
-            if "synthesis" not in cols:  # databases created before the column existed
-                c.execute("ALTER TABLE runs ADD COLUMN synthesis TEXT")
-            vote_cols = {row[1] for row in c.execute("PRAGMA table_info(votes)")}
-            if "blind" not in vote_cols:  # older votes were cast with names visible
-                c.execute("ALTER TABLE votes ADD COLUMN blind INTEGER NOT NULL DEFAULT 0")
-            try:  # one vote per run, also for databases created before the UNIQUE constraint
-                c.execute("CREATE UNIQUE INDEX IF NOT EXISTS votes_one_per_run ON votes(run_id)")
-            except sqlite3.IntegrityError:
-                pass  # old duplicate votes exist; new duplicates are still rejected for new databases
 
     @contextmanager
     def _conn(self):
@@ -86,7 +76,8 @@ class Store:
             return None
         prompt, models, results, judge, agreement = row
         return {"prompt": prompt, "models": json.loads(models), "results": json.loads(results),
-                "judge": json.loads(judge) if judge else None, "agreement": json.loads(agreement) if agreement else None}
+                "judge": json.loads(judge) if judge else None,
+                "agreement": json.loads(agreement) if agreement else None}
 
     def save_synthesis(self, run_id: str, synthesis: dict) -> None:
         """Attach the combined answer to a run once it is ready."""

@@ -54,7 +54,7 @@ From real runs on DigitalOcean (details in [§6](#6-evidence-from-real-runs-on-d
 
 ### 4.1 Design principle
 
-**The backend is the product; user interfaces are clients of it.** All logic (calling models, measuring, scoring, deciding, storing) lives in one FastAPI service with a small HTTP API. The Gradio UI, the plain HTML UI, a script or a CI job all use the same API. In a DigitalOcean deployment this service would sit behind the console's Compare mode and a public endpoint.
+**The backend is the product; user interfaces are clients of it.** All logic (calling models, measuring, scoring, deciding, storing) lives in one FastAPI service with a small HTTP API. The Gradio UI, a script or a CI job all use the same API. In a DigitalOcean deployment this service would sit behind the console's Compare mode and a public endpoint.
 
 Inside the service, **measuring, evaluating and deciding are separate layers**. Model calls produce measured facts (cost, latency, tokens); the evaluation layer adds independent signals; the decision engine combines them with the customer's priority. Each part can be replaced without touching the others.
 
@@ -64,7 +64,6 @@ Inside the service, **measuring, evaluating and deciding are separate layers**. 
 flowchart TB
   subgraph Clients["Clients (HTTP + Server-Sent Events)"]
     G["Gradio UI · ui.py"]
-    H["HTML UI · static/"]
     X["Scripts / CI"]
   end
 
@@ -87,7 +86,6 @@ flowchart TB
   end
 
   G --> O
-  H --> O
   X --> O
   O --> A
   A --> SI
@@ -188,7 +186,6 @@ Found and fixed against the real platform, each covered by a test:
 | `app/store.py` | Runs, blind votes (one per run), leaderboard, preference-pair export, saved-run lookup |
 | `app/config.py` | Settings from environment variables and the model catalog (`models.yaml`) |
 | `ui.py` | Gradio UI. A client of the API only (`API_URL`), so it runs and deploys separately |
-| `static/index.html` | A dependency-free HTML UI served by the backend at `/` |
 
 **API:** `GET /api/models` · `POST /api/compare/stream` · `POST /api/compare` · `GET /api/runs/{id}/summary` · `POST /api/vote` · `GET /api/leaderboard` · `GET /api/preferences/export` · `GET /healthz`. Interactive docs at `/docs`.
 
@@ -372,7 +369,7 @@ uvicorn app.main:app --port 8080                  # service; API docs at http://
 API_URL=http://localhost:8080 python ui.py        # UI; talks to the service only over HTTP
 ```
 
-A dependency-free HTML UI is also served at http://localhost:8080.
+The service itself has no page: http://localhost:8080 opens its interactive API docs.
 
 **3. Test** (no credits used; the inference API is mocked)
 
@@ -415,7 +412,6 @@ model-fomo/
 │   ├── store.py        runs, votes, preference pairs
 │   └── config.py       settings and model catalog
 ├── ui.py               Gradio UI (client of the API)
-├── static/index.html   HTML UI (client of the API)
 ├── models.yaml         model catalog: labels, families, prices, reasoning models
 ├── tests/              34 tests against a mocked inference API
 ├── run.sh              starts the service and the UI

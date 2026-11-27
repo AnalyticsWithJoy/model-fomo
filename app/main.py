@@ -14,12 +14,10 @@ import asyncio
 import json
 import random
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .adapter import InferenceClient, ModelResult
@@ -28,7 +26,6 @@ from .config import Settings, is_chat_model, load_settings
 from .judge import judge, synthesize
 from .store import Store
 
-STATIC = Path(__file__).resolve().parent.parent / "static"
 LABELS: dict[str, str] = {}   # model id -> display name from models.yaml, used in recommendation text
 
 
@@ -82,7 +79,6 @@ def create_app(settings: Settings | None = None, client: InferenceClient | None 
         await app.state.client.check_access([m for m in live if is_chat_model(m)])
 
     app = FastAPI(title="Model FOMO", lifespan=lifespan)
-    app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     def candidates(req: CompareRequest) -> list[str]:
         """Deduplicated model list, router appended, capped to limit cost per request."""
@@ -118,10 +114,10 @@ def create_app(settings: Settings | None = None, client: InferenceClient | None 
                 "summary": summarise(results, verdict, agree, settings.quality_margin, req.optimise),
                 "cost": cost_breakdown(results, verdict, None)}
 
-    @app.get("/")
+    @app.get("/", include_in_schema=False)
     async def index():
-        """Single-page UI."""
-        return FileResponse(STATIC / "index.html")
+        """The service has no page of its own: send visitors to the API docs (the UI is ui.py)."""
+        return RedirectResponse("/docs")
 
     @app.get("/healthz")
     async def healthz():

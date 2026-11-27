@@ -60,7 +60,8 @@ def model_groups(cat: dict) -> dict:
     if na:
         note += f" **{len(na)} models are not available on your plan** and are not listed."
     if cat.get("hidden"):
-        note += f" {len(cat['hidden'])} embedding, image, speech and video models are hidden: they cannot answer a prompt."
+        note += (f" {len(cat['hidden'])} embedding, image, speech and video models are hidden: "
+                 "they cannot answer a prompt.")
     return {"labels": labels, "router": router, "max": cat["max_models"], "note": note,
             "na": na, "rec": [choice(i) for i in rec], "rec_default": rec,
             "routers": [choice(i) for i in routers], "others": [choice(i) for i in others]}
@@ -89,7 +90,7 @@ def hidden(s: dict) -> bool:
 
 
 def display_order(s: dict) -> list[str]:
-    """Blind: the shuffled order. Revealed: best judge score first."""
+    """Blind: the shuffled order. Revealed: best quality score first."""
     order = list(s["models"])
     pm = (s["analysis"] or {}).get("judge", {}).get("per_model") or {}
     if not hidden(s) and pm:
@@ -97,7 +98,7 @@ def display_order(s: dict) -> list[str]:
     return order
 
 
-def card_head(s: dict, model: str, pos: int) -> str:
+def card_head(s: dict, model: str) -> str:
     """Title, score, badges and stats for one answer card (HTML)."""
     res = s["results"].get(model)
     if hidden(s):
@@ -110,18 +111,21 @@ def card_head(s: dict, model: str, pos: int) -> str:
     score = ""
     if pm:
         cls = "good" if pm["avg"] >= 4 else "warn" if pm["avg"] >= 3 else "bad"
-        score = f'<span class="score {cls}" title="Judge score: mean of correctness, completeness, instruction following, clarity">{pm["avg"]}/5</span>'
+        tip = "Quality score: mean of correctness, completeness, instruction following and clarity"
+        score = f'<span class="score {cls}" title="{tip}">{pm["avg"]}/5</span>'
     badges = []
     if (a.get("summary") or {}).get("recommended") == model:
         badges.append('<span class="badge good">recommended</span>')
     if (a.get("judge") or {}).get("best_model") == model:
-        badges.append('<span class="badge good">judge pick</span>')
+        badges.append('<span class="badge good">top score</span>')
     if s["voted"] == model:
         badges.append('<span class="badge good">your pick</span>')
     if res.get("note"):
-        badges.append(f'<span class="badge warn" title="{html.escape(res["note"])}">answered on retry · low reasoning effort</span>')
+        badges.append(f'<span class="badge warn" title="{html.escape(res["note"])}">'
+                      "answered on retry · low reasoning effort</span>")
     if res.get("ok") and res.get("truncated"):
-        badges.append(f'<span class="badge warn" title="{html.escape(CUT_OFF)}">incomplete: reached the length limit</span>')
+        badges.append(f'<span class="badge warn" title="{html.escape(CUT_OFF)}">'
+                      "incomplete: reached the length limit</span>")
     routed = (f" · routed to <b>{html.escape(name(res['served_by']))}</b>"
               if res.get("served_by") and res["served_by"] != model else "")
     per_k = (f' ({res["latency_ms"] / res["output_tokens"]:.1f} s per 1k tokens)' if res["output_tokens"] else "")
@@ -148,7 +152,7 @@ def summary_html(s: dict) -> str:
         return ""
     if hidden(s):
         return ("<h2>Analysis ready. Which answer is best?</h2><p class='muted'>Model names, costs and the "
-                "judge's verdict are hidden so your vote isn't influenced. Vote below, or reveal without voting.</p>")
+                "scores are hidden so your vote isn't influenced. Vote below, or reveal without voting.</p>")
     j, g, sm, c = a.get("judge") or {}, a["agreement"], a["summary"], s["cost"] or {}
     res = s["results"]
 
@@ -159,7 +163,7 @@ def summary_html(s: dict) -> str:
 
     parts = [f"models {money(c.get('models_usd'))}"]
     if "judge_usd" in c:
-        parts.append(f"judge {money(c['judge_usd'])}")
+        parts.append(f"scoring {money(c['judge_usd'])}")
     if "synthesis_usd" in c:
         parts.append(f"combined {money(c['synthesis_usd'])}")
     total = money(c.get("total_usd")) + ("" if c.get("complete", True) else " (partial)")
@@ -173,9 +177,10 @@ def summary_html(s: dict) -> str:
     out = [f"<h2>{html.escape(sm['recommendation'])}</h2>", '<div class="tiles">',
            tile(f"Recommended · {PRIORITY.get(sm.get('optimise'), 'lowest cost').lower()}",
                 html.escape(name(sm.get("recommended"))), scored(sm.get("recommended"))),
-           tile("Judge's top pick", html.escape(name(sm.get("judge_best"))), scored(sm.get("judge_best"))),
+           tile("Top score", html.escape(name(sm.get("judge_best"))), scored(sm.get("judge_best"))),
            tile("Cheapest good-enough", html.escape(name(sm.get("cheapest_good"))),
-                score_of(sm.get("cheapest_good")) + money(cheap_g.get("cost_usd")) if cheap_g else "prices not configured"),
+                score_of(sm.get("cheapest_good")) + money(cheap_g.get("cost_usd")) if cheap_g
+                else "prices not configured"),
            tile("Fastest good-enough", html.escape(name(sm.get("fastest_good"))),
                 score_of(sm.get("fastest_good")) + f"{fast_g['latency_ms'] / 1000:.1f} s" if fast_g else ""),
            tile("This comparison cost", total, " + ".join(parts)), "</div>",
@@ -184,14 +189,14 @@ def summary_html(s: dict) -> str:
            f'<p class="muted">{html.escape(g["label"])}</p>']
     if j.get("ok"):
         if j.get("self_judging"):
-            out.append('<p class="err">Note: the judge model is also a candidate (or a router chose it), '
+            out.append('<p class="err">Note: the scoring model is also a candidate (or a router chose it), '
                        "so its verdict may favour itself.</p>")
         if j.get("scored_all") is False:
-            out.append('<p class="err">Note: the judge did not score every answer.</p>')
+            out.append('<p class="err">Note: not every answer was scored.</p>')
         out.append(f"<p><b>Where they agree:</b> {html.escape(j.get('agreement', ''))}</p>")
         out.append(f"<p><b>Where they differ:</b> {html.escape(j.get('differences', ''))}</p>")
     else:
-        out.append(f"<p class='muted'>Judge: {html.escape(j.get('error') or 'skipped')}</p>")
+        out.append(f"<p class='muted'>Quality scores: {html.escape(j.get('error') or 'skipped')}</p>")
     return "".join(out)
 
 
@@ -215,7 +220,7 @@ def view(s: dict, status: str, running: bool = False) -> dict:
                                  elem_classes=["card", "best"] if model and (
                                      s["voted"] == model or (not hidden(s) and (s["analysis"] or {}).get(
                                          "summary", {}).get("recommended") == model)) else ["card"])
-        out[heads[i]] = card_head(s, model, i) if model else ""
+        out[heads[i]] = card_head(s, model) if model else ""
         out[bodies[i]] = card_body(s, model) if model else ""
         out[votes[i]] = gr.update(visible=bool(model and res and res["ok"] and can_vote))
     return out
@@ -365,7 +370,7 @@ with gr.Blocks(title="Model FOMO") as demo:
     with gr.Row(equal_height=True):
         router_on = gr.Checkbox(True, label=f"General router ({CAT['router']})",
                                 info="What the platform would pick by default")
-        judge_on = gr.Checkbox(True, label="Judge", info="Score answers and recommend one")
+        judge_on = gr.Checkbox(True, label="Quality scores", info="Score answers and recommend one")
         synth_on = gr.Checkbox(True, label="Combined answer", info="Merge the answers")
         blind_on = gr.Checkbox(True, label="Blind vote", info="Hide names until you vote")
         optimise = gr.Radio([(v, k) for k, v in PRIORITY.items()], value="cost", label="Then optimise for",
@@ -381,7 +386,7 @@ with gr.Blocks(title="Model FOMO") as demo:
         combined_md = gr.Markdown()
 
     cols, heads, bodies, votes = [], [], [], []
-    for row in range(SLOTS // 3):
+    for _ in range(SLOTS // 3):
         with gr.Row(equal_height=False):
             for _ in range(3):
                 with gr.Column(visible=False, elem_classes=["card"]) as col:

@@ -7,7 +7,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
-COPY static ./static
 COPY models.yaml ui.py run.sh ./
 ENV PYTHON=python UI_HOST=0.0.0.0 UI_PORT=7860 DB_PATH=/tmp/fomo.db
 EXPOSE 7860
