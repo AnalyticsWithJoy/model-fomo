@@ -1,0 +1,43 @@
+# DigitalOcean App Platform spec. Deploy with:
+#   doctl apps create --spec .do/app.yaml
+# Set MODEL_ACCESS_KEY as an encrypted secret in the control panel (never commit it).
+name: model-fomo
+region: blr
+services:
+  - name: web
+    github:
+      repo: AnalyticsWithJoy/model-fomo
+      branch: main
+      deploy_on_push: true
+    environment_slug: python      # App Platform's Python buildpack installs requirements.txt
+    run_command: ./run.sh         # backend on :8080 (internal), Gradio UI on :7860
+    http_port: 7860
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /
+    envs:
+      - key: MODEL_ACCESS_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: JUDGE_MODEL
+        scope: RUN_TIME
+        value: qwen3.8-max
+      - key: QUALITY_MARGIN
+        scope: RUN_TIME
+        value: "0.5"
+      - key: EMBEDDING_MODEL
+        scope: RUN_TIME
+        value: gte-large-en-v1.5
+      - key: ROUTER_MODEL
+        scope: RUN_TIME
+        value: router:general
+      - key: MAX_MODELS
+        scope: RUN_TIME
+        value: "6"
+      - key: UI_HOST
+        scope: RUN_TIME
+        value: 0.0.0.0
+      - key: DB_PATH
+        scope: RUN_TIME
+        value: /tmp/fomo.db

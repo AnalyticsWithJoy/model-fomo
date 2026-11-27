@@ -1,0 +1,224 @@
+# Curated model catalog: display labels, families and prices.
+#
+# The UI ALSO lists every model the account can call (live from GET /v1/models),
+# so this file only adds metadata. Ids are from the live /v1/models list; prices
+# are USD per 1M tokens from the DigitalOcean Model Catalog (2026-11-26).
+# Unpriced models show "n/a" for cost instead of a guess.
+#
+# Routers are billed at the price of the model they route to, so the models a
+# router may choose are priced here too: that is how the router's cost is computed.
+#
+# api: "chat" | "responses" | "auto" (auto = try chat, fall back to responses, remember)
+# reasoning: true for reasoning models. They spend output tokens on thinking before answering,
+#   so they get at least REASONING_MIN_TOKENS and no temperature.
+models:
+  # ---- Default comparison lineup: different families, cheapest to frontier ----
+  # (Checked 2026-11-26: Anthropic and proprietary OpenAI models are not available on this account's tier.)
+  - id: deepseek-v4-flash-0731
+    default: true
+    label: DeepSeek V4 Flash
+    family: deepseek
+    reasoning: true         # thinks before answering (used 4,096 tokens thinking on an ambiguous prompt)
+    input_price: 0.14
+    output_price: 0.28
+  - id: mistral-3-14B
+    default: true
+    label: Ministral 3 14B
+    family: mistral
+    input_price: 0.20
+    output_price: 0.20
+  - id: openai-gpt-oss-120b
+    default: true
+    label: GPT-oss-120b
+    family: openai-open
+    reasoning: true         # writes hidden reasoning first (60 tokens for a 15-word answer)
+    input_price: 0.10
+    output_price: 0.70
+  - id: glm-5.3
+    default: true
+    label: GLM 5.3
+    family: zhipu
+    reasoning: true
+    input_price: 1.40
+    output_price: 4.40
+  - id: kimi-k3.1-pro
+    default: true
+    label: Kimi K3.1 Pro
+    family: moonshot
+    reasoning: true
+    input_price: 2.00
+    output_price: 10.00
+
+  # ---- Judge (a family that is not among the default candidates) ----
+  - id: qwen3.8-max
+    label: Qwen3.8 Max
+    family: qwen
+    input_price: 2.00
+    output_price: 6.00
+
+  # ---- Routers (billed at the routed model's price; marked reasoning because they may route to one) ----
+  - id: router:general
+    label: Inference Router (general)
+    family: router
+    reasoning: true
+  - id: router:software-engineering
+    label: Inference Router (software engineering)
+    family: router
+    reasoning: true
+  - id: router:writing
+    label: Inference Router (writing)
+    family: router
+    reasoning: true
+  - id: router:knowledge-base-document
+    label: Inference Router (knowledge base)
+    family: router
+    reasoning: true
+
+  # ---- Other priced models (alternatives, and possible router targets) ----
+  - id: openai-gpt-4o-mini
+    label: GPT-4o mini
+    family: openai
+    input_price: 0.15
+    output_price: 0.60
+  - id: openai-gpt-4o
+    label: GPT-4o
+    family: openai
+    input_price: 2.50
+    output_price: 10.00
+  - id: openai-gpt-4.1
+    label: GPT-4.1
+    family: openai
+    input_price: 2.00
+    output_price: 8.00
+  - id: openai-o3
+    label: o3
+    family: openai
+    input_price: 2.00
+    output_price: 8.00
+  - id: openai-gpt-5
+    label: GPT-5
+    family: openai
+    input_price: 1.25
+    output_price: 10.00
+  - id: openai-gpt-5-mini
+    label: GPT-5 Mini
+    family: openai
+    input_price: 0.25
+    output_price: 2.00
+  - id: openai-gpt-5-nano
+    label: GPT-5 Nano
+    family: openai
+    input_price: 0.05
+    output_price: 0.40
+  - id: openai-gpt-5.4
+    label: GPT-5.4
+    family: openai
+    input_price: 2.50
+    output_price: 15.00
+  - id: openai-gpt-5.4-mini
+    label: GPT-5.4 Mini
+    family: openai
+    input_price: 0.75
+    output_price: 4.50
+  - id: openai-gpt-5.4-nano
+    label: GPT-5.4 Nano
+    family: openai
+    input_price: 0.20
+    output_price: 1.25
+  - id: openai-gpt-5.6-luna
+    label: GPT-5.6 Luna
+    family: openai
+    input_price: 0.40
+    output_price: 1.80
+  - id: anthropic-claude-5.5-haiku
+    label: Claude 5.5 Haiku
+    family: anthropic
+    input_price: 0.10
+    output_price: 0.50
+  - id: anthropic-claude-haiku-4.5
+    label: Claude Haiku 4.5
+    family: anthropic
+    input_price: 1.00
+    output_price: 5.00
+  - id: anthropic-claude-5-sonnet
+    label: Claude Sonnet 5
+    family: anthropic
+    input_price: 2.00
+    output_price: 10.00
+  - id: anthropic-claude-4.6-sonnet
+    label: Claude Sonnet 4.6
+    family: anthropic
+    input_price: 3.00
+    output_price: 15.00
+  - id: anthropic-claude-opus-5.5
+    label: Claude Opus 5.5
+    family: anthropic
+    input_price: 4.00
+    output_price: 20.00
+  - id: deepseek-v4-pro-0813
+    label: DeepSeek V4 Pro
+    family: deepseek
+    input_price: 1.32
+    output_price: 3.96
+  - id: kimi-k2.6
+    label: Kimi K2.6
+    family: moonshot
+    reasoning: true         # thinks before answering; needs a larger token budget and default temperature
+    input_price: 0.95
+    output_price: 4.00
+  - id: deepseek-v4.1-flash
+    label: DeepSeek V4.1 Flash
+    family: deepseek
+    reasoning: true
+    input_price: 0.30
+    output_price: 1.20
+  - id: glm-5.3-flash
+    label: GLM 5.3 Flash
+    family: zhipu
+    reasoning: true
+    input_price: 0.15
+    output_price: 0.50
+  - id: deepseek-v4.1-flash-1017
+    label: DeepSeek V4.1 Flash 1017
+    family: deepseek
+    input_price: 0.30
+    output_price: 1.20
+  - id: glm-5.2
+    label: GLM 5.2
+    family: zhipu
+    reasoning: true
+    input_price: 1.40
+    output_price: 4.40
+  - id: minimax-m2.5
+    label: MiniMax M2.5
+    family: minimax
+    reasoning: true
+    input_price: 0.30
+    output_price: 1.20
+  - id: reflection-beam
+    label: Beam
+    family: reflection
+    input_price: 0.40
+    output_price: 1.20
+  - id: kimi-k3
+    label: Kimi K3
+    family: moonshot
+    reasoning: true
+    input_price: 3.00
+    output_price: 15.00
+  - id: minimax-m3.1-flash
+    label: MiniMax M3.1 Flash
+    family: minimax
+    input_price: 0.15
+    output_price: 0.60
+  - id: nemotron-3.5-super-vl
+    label: Nemotron 3.5 Super VL
+    family: nvidia
+    input_price: 0.30
+    output_price: 0.65
+  - id: arcee-trinity-large-thinking
+    label: Arcee Trinity Large Thinking
+    family: arcee
+    reasoning: true
+    input_price: 0.25
+    output_price: 0.90
