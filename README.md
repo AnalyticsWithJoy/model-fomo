@@ -371,13 +371,40 @@ API_URL=http://localhost:8080 python ui.py        # UI; talks to the service onl
 
 The service itself has no page: http://localhost:8080 opens its interactive API docs.
 
-**3. Test** (no credits used; the inference API is mocked)
+**3. Automated tests** (no credits used; the inference API is mocked)
 
 ```bash
 pytest -q                   # 34 tests
 ```
 
-**4. Deploy to App Platform (optional)**
+**4. Try it end to end in the UI** (real DigitalOcean calls, about $0.01–0.10 per comparison)
+
+With `./run.sh` running, open http://localhost:7860 and check each step:
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 1 | Look at the model list | Five recommended models pre-selected, each with its price; task routers; "Other models"; a note on how many models your plan does not allow (hidden); the button reads **Compare 6 models** |
+| 2 | Enter a prompt with a clear answer, e.g. *Is 1001 a prime number? Show the factorisation if not.*, and click **Compare 6 models** | Cards titled *Response A–F* fill in as each model finishes, without names or costs; the status line counts *"4 of 6 answered… waiting for 2 models"* |
+| 3 | Wait for the analysis | *"Analysis ready. Which answer is best?"*, a **Reveal without voting** button, and **This one is best** on each card |
+| 4 | Click **This one is best** on one card | *"Vote recorded … (blind)"*; names, scores, cost and time appear; cards re-sort best first; the recommended card is highlighted; the summary shows the recommendation, five tiles, the agreement bar and where the answers agree and differ |
+| 5 | Switch **Then optimise for** to *Fastest*, then *Balanced* | The recommendation changes at once, with no new model calls, and names the other option (*"For cost instead: …"*) |
+| 6 | Open **Combined best answer** | One merged answer |
+| 7 | Open **Leaderboard from user votes** and click **Refresh** | Your vote is counted |
+| 8 | Also tick a task router | The button reads **Compare 7 models**, is disabled, and says *"7 selected: the limit is 6."* |
+
+For a longer test, try *Explain the difference between DPO and PPO in reinforcement learning.*: reasoning models take up to about 90 seconds, every answer arrives complete, and the cheapest and fastest good-enough models differ.
+
+**Without the UI**, one request exercises the whole backend:
+
+```bash
+curl -sN localhost:8080/api/compare/stream -H "Content-Type: application/json" \
+  -d '{"prompt": "What is 12 x 12? Answer with the number only.", "models": ["deepseek-v4-flash-0731", "mistral-3-14B"]}' \
+  | grep '^event:'
+```
+
+Expected events: `start`, three `result` (two models plus the router), `analysis`, `synthesis`, `done`.
+
+**5. Deploy to App Platform (optional)**
 
 - **From GitHub, no Docker:** put `model-fomo` in a GitHub repo, set the repo name in `.do/app.yaml`, run `doctl apps create --spec .do/app.yaml`, then add `MODEL_ACCESS_KEY` as an encrypted secret. The Python buildpack installs `requirements.txt` and starts `run.sh`.
 - **As a container:** `docker build -t model-fomo .` and `docker run --env-file .env -p 7860:7860 model-fomo`, or push the image to DigitalOcean Container Registry and deploy it on App Platform.
